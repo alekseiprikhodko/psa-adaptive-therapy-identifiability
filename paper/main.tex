@@ -1,0 +1,270 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\frenchspacing
+
+\input{numbers}
+
+\newcommand{\Tm}{T$-$}
+\newcommand{\Tp}{T$+$}
+\newcommand{\TP}{TP}
+
+\title{What serial PSA can and cannot reveal about resistance in the three-population model of adaptive abiraterone therapy}
+\author{Aleksei Prikhodko\thanks{Independent researcher. ORCID 0009-0003-4182-5463. Email: \texttt{aplab.official@gmail.com}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent The pilot trial of adaptive abiraterone in metastatic castrate-resistant prostate cancer was designed with a Lotka--Volterra model of three competing cell populations, in which patients differ by a competition matrix and by tumour composition; the protocol measures only serum PSA every four weeks. We reproduce the published simulations from the authors' code and ask what such a PSA series reveals about a patient's parameters and time to progression. First, the indefinite control reported for adaptive therapy is an artefact of the simulation window: the resistant population grows \growthPerCycle-fold per cycle and replaces the tumour shortly after the window closes. With decisions at four-weekly visits, time to progression is \ratioVisit{} times that under continuous therapy, and the advantage vanishes as the initial resistant density rises. Second, PSA carries almost no information about the resistant population, or about the coefficients that govern it, until that population approaches the size of the residual tumour on treatment, \leadMinWeeks--\leadMaxWeeks{} weeks before progression across PSA errors of 5--20\%, visits every one to four weeks, twelve published competition matrices and initial resistant densities spanning eight orders of magnitude. The coefficients of the sensitive populations are determined only to within a factor of about two, after two cycles. Third, Bayesian forecasts made before resistance is detectable are bounded below by the data and above by the smallest resistant population the model admits; between these limits they follow the prior on the initial resistant density, which accounts for \fcAdaptiveDecompPct--\fcContinuousDecompPct\% of the predictive variance. Within this model a PSA record without signs of resistance rules out progression only for the next \leadMinWeeks{} weeks, and forecasting the benefit of adaptive therapy for an individual patient requires a direct measurement of the resistant population.
+\end{abstract}
+
+\section{Introduction}
+
+Adaptive therapy withholds treatment while a tumour is responding, with the aim of keeping drug-sensitive cells in place as competitors of resistant ones \cite{gatenby2009}. Its first clinical test was a pilot trial of abiraterone in metastatic castrate-resistant prostate cancer (mCRPC): abiraterone was stopped when serum prostate-specific antigen (PSA) fell below half of its pre-treatment value and restarted when PSA returned to that value \cite{zhang2017}. The trial reported longer time to progression than a contemporaneous cohort at about half the cumulative dose, a comparison whose interpretation has been debated \cite{mistry2021,zhang2021reply}, and an updated analysis has since appeared \cite{zhang2022}.
+
+The protocol was motivated by a mathematical model. Zhang et al.\ \cite{zhang2017} describe the tumour as three competing populations: \Tp{} cells that depend on exogenous androgen, \TP{} cells that produce testosterone, and \Tm{} cells that are androgen-independent and resistant to abiraterone. The populations follow Lotka--Volterra competition equations. Growth rates and carrying capacities are the same for every patient; patients differ by the six off-diagonal entries of the competition matrix and by the composition of the tumour when treatment starts. The same model has since been used to compute optimal dosing schedules \cite{cunningham2018,cunningham2020} and to design multidrug strategies \cite{west2019}.
+
+Any patient-specific use of such a model has to infer the patient's parameters from the data the clinic collects, which in the abiraterone trial is PSA every four weeks. Whether PSA is enough has been studied for other models of prostate cancer. Wu et al.\ \cite{wu2019} found, for three models of androgen suppression, that most parameters are not identifiable from PSA time series. Browning et al.\ \cite{browning2026} calibrated the two-population model of Strobl et al.\ \cite{strobl2021} to PSA from intermittent androgen suppression by Bayesian inference and showed that when the resistant fraction stays small under adaptive therapy, the Fisher information about the resistant growth rate vanishes with the square of that fraction. At the same time, PSA from early treatment cycles has been used to predict later response in the abiraterone trial \cite{bradynicholls2021}, and biomarkers derived from first-cycle PSA with a two-population model have been associated with time to progression and survival in retrospective cohorts \cite{gallagher2026}. For the three-population model that motivated the trial, we are not aware of an identifiability analysis.
+
+This paper provides one. We first reproduce the published simulations from the authors' code and establish how the model behaves when treatment decisions are taken at four-weekly visits (Section~\ref{sec:model}). We then ask three questions about a patient who follows the model exactly and is observed through PSA alone: which parameters does PSA constrain, and when (Sections~\ref{sec:sens} and~\ref{sec:profiles}); how long before progression can PSA show that a resistant population exists (Section~\ref{sec:lead}); and how well can time to progression be forecast from the PSA record available at a given visit (Section~\ref{sec:forecast}). The analysis concerns the model, not patients. It shows what could be learned from PSA if the model were exactly true, which bounds what can be learned when it is used as an approximation.
+
+\section{The model and its published behaviour}
+\label{sec:model}
+
+\subsection{Equations and parameters}
+
+Let $x_1$, $x_2$, $x_3$ be the densities of \Tp, \TP{} and \Tm{} cells. The model of Zhang et al.\ \cite{zhang2017} is
+\begin{equation}
+\frac{dx_i}{dt} = r_i\,x_i\left(1 - \frac{1}{K_i}\sum_{j=1}^{3} a_{ij}\,x_j\right), \qquad i = 1,2,3, \qquad a_{ii} = 1,
+\label{eq:lv}
+\end{equation}
+with serum PSA $P$ produced by all cells at unit rate and cleared at rate $\phi$,
+\begin{equation}
+\frac{dP}{dt} = x_1 + x_2 + x_3 - \phi P .
+\label{eq:psa}
+\end{equation}
+Abiraterone acts on carrying capacities. Without it $K_2 = 10^4$ and $K_1 = 1.5\,x_2$, the latter expressing the dependence of \Tp{} cells on testosterone made by \TP{} cells. With it $K_2 = 10^2$ and $K_1 = 0.5\,x_2$. The carrying capacity of \Tm{} cells is $K_3 = 10^4$ throughout. The off-diagonal coefficients $a_{ij}$ are assumed to lie between 0 and 1 and to obey six inequalities; 22 orderings of the values $0.4, 0.5, \dots, 0.9$ satisfy them, and each ordering is regarded as a type of patient. The paper presents two, ``representative patient \#1'' with $(a_{12},a_{13},a_{21},a_{23},a_{31},a_{32}) = (0.7,0.8,0.4,0.5,0.6,0.9)$ and ``representative patient \#2'' with $(0.6,0.8,0.4,0.7,0.5,0.9)$.
+
+The simulation code released with the paper \cite{zhangcode} integrates \eqref{eq:lv}--\eqref{eq:psa} by the explicit Euler method with unit time step, growth rates $r = (2.7726, 3.4657, 6.6542)\times10^{-3}$ per step and $\phi = 0.5$ per step, and does not let any density fall below $10^{-9}$. A tumour is started at 40\% of its untreated equilibrium and grows untreated until PSA reaches 80\% of the equilibrium value, at which point the first dose is given. In patient \#1 the untreated equilibrium contains no \Tm{} cells, so the \Tm{} population at the first dose is set by the density floor: it is \startTminus, about $5\times10^{-13}$ of the tumour.
+
+\subsection{Reproduction of the published simulations}
+
+We ported the published code line by line and compared it with Table~1 of \cite{zhang2017}, which gives the times at which \Tm{} cells reach 5\% and 90\% of the tumour (Table~\ref{tab:repro}). For patient \#1 the port agrees with the published times to within 2\%. The remaining differences, larger for patient \#2, probably reflect settings that changed between the paper and the released code: the Methods state an initial size of 25\% of equilibrium and withdrawal of treatment at 50\% of the starting PSA, whereas the code uses 40\% for both.
+
+\begin{table}[t]
+\centering
+\caption{Times, in simulation steps from the start of the simulation, at which \Tm{} cells reach 5\% and 90\% of the tumour, and abiraterone given as a percentage of continuous dosing: Table~1 of \cite{zhang2017} and our port of the published code \cite{zhangcode}. A dash means the level was not reached within the 10,000-step window.}
+\label{tab:repro}
+\small
+\input{table_repro}
+\end{table}
+
+The entry that carries the paper's conclusion is the last one for patient \#1: under adaptive therapy \Tm{} cells never reach 90\% of the tumour (``Indefinite'' in the published table). This depends on the length of the simulation. With the window extended from 10,000 to 20,000 steps and nothing else changed, the published code has \Tm{} cells above 90\% of the tumour at step \extNinety. With either or both of the two settings changed to the values stated in the Methods, this happens between steps \extNinetyMin{} and \extNinetyMax. The reason is visible in the \Tm{} density at successive treatment starts: it rises from \startTminus{} at the first dose to \extDensitySeventh{} at the seventh, by a factor of about \growthPerCycle{} from each cycle to the next. Each cycle contains a short period on treatment and a longer period of regrowth during which \Tp{} and \TP{} cells are too few to suppress \Tm{} cells, and the suppression exerted once they have regrown does not undo the gain. On the linear axes used for the published figures the \Tm{} population is indistinguishable from zero until the last two cycles (Figure~\ref{fig:behaviour}B shows the same behaviour on a logarithmic axis in our continuous-time implementation). Adaptive therapy still delays progression in this simulation: counted from the first dose, \Tm{} cells exceed 90\% of the tumour after \socNinetyFromDose{} steps of continuous therapy and after \adNinetyFromDose{} steps of adaptive therapy. But the delay is finite, and the time to progression in both arms is set by how far the \Tm{} population has to grow from its initial density.
+
+\subsection{Calendar time and four-weekly visits}
+
+To relate the model to a visit schedule the time step needs a calendar value. The Methods of \cite{zhang2017} state that growth rates were set to 10\% of the rates of cell lines measured per day, and the code uses 1\% per step; the two agree if one step is 0.1~day, and we adopt this. On this calendar patient \#1 progresses after \ttpContinuous{} days of continuous abiraterone, which is comparable to the median times to PSA progression (11.1 months) and radiographic progression (16.5 months) on abiraterone in the COU-AA-302 trial \cite{ryan2013}, as quoted in \cite{zhang2017}. We integrate \eqref{eq:lv}--\eqref{eq:psa} in continuous time (Section~\ref{sec:methods}) and define progression as the first time at which \Tm{} cells alone produce PSA above half the baseline value, $x_3 \ge 0.5\,N_0$ with $N_0 = x_1(0)+x_2(0)+x_3(0)$. From then on abiraterone cannot achieve the 50\% PSA decline that the protocol requires.
+
+In the published simulation PSA is read at every step and abiraterone is on for about \onDaysEveryStep{} day per cycle, because \TP{} and \Tp{} cells collapse within days of a dose in this model. The authors note that patients ``can only see a shift in therapy at most every 4 weeks'' \cite{zhang2017}. We therefore let decisions be taken at visits: treatment continues from one visit to the next, is stopped at a visit where PSA is at or below 50\% of baseline, and is restarted at a visit where PSA is at or above baseline. Figure~\ref{fig:behaviour} compares the three regimens for patient \#1. With decisions at every step, adaptive therapy cycles every \cycleEveryStep{} days and progression occurs on day \ttpAdaptiveEveryStep, \ratioEveryStep{} times later than under continuous therapy. With four-weekly visits each treatment episode lasts at least 28 days, the sensitive populations fall to about 1\% of baseline and need about nine months to regrow, and \Tm{} cells grow almost unopposed for most of that time. Progression occurs on day \ttpAdaptiveVisit, during the third cycle, \ratioVisit{} times later than under continuous therapy. The ratio is between \ratioVisitMin{} and \ratioVisitMax{} for visit intervals of 1 to 8 weeks (Table~\ref{tab:visits}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_model_behaviour.pdf}
+\caption{Representative patient \#1 of \cite{zhang2017} under three regimens. Top: cell densities on a logarithmic axis. Bottom: PSA relative to baseline. Shading marks abiraterone. (A) Continuous abiraterone. (B) Adaptive therapy with PSA read and decisions taken at every 0.1-day step, as in the published simulation. (C) Adaptive therapy with PSA read and decisions taken every four weeks. The dashed line is the progression threshold, at which \Tm{} cells alone produce half of the baseline PSA; the vertical line marks when it is crossed. In all three regimens the \Tm{} population rises by about ten orders of magnitude before it affects PSA.}
+\label{fig:behaviour}
+\end{figure}
+
+The advantage of adaptive therapy in the model also depends on the initial density of \Tm{} cells (Table~\ref{tab:visits}). Because \Tm{} cells grow exponentially until shortly before progression, each tenfold increase in their initial density brings progression forward by $\ln 10 / r_3 = \perDecadeContinuous$ days under continuous therapy and by about \perDecadeAdaptive{} days under adaptive therapy with four-weekly visits. Once the initial resistant fraction exceeds about $10^{-4}$, progression occurs before the first treatment holiday has ended and the two arms differ by weeks.
+
+\begin{table}[t]
+\centering
+\caption{Time to progression (days from the first dose) for representative patient \#1 under continuous and adaptive abiraterone. Top: effect of the interval at which PSA is read and decisions are taken, at the published initial \Tm{} density. Bottom: effect of the initial \Tm{} density, with four-weekly visits. Restarts: number of times abiraterone was restarted before progression.}
+\label{tab:visits}
+\small
+\input{table_visits}
+\end{table}
+
+\section{Methods}
+\label{sec:methods}
+
+\paragraph{Numerical solution.} Equations \eqref{eq:lv}--\eqref{eq:psa} are integrated with the classical fourth-order Runge--Kutta method with a base step of one time unit, subdivided when the largest per-capita rate exceeds 0.25 per step. The density floor of the published code is retained. Against LSODA with relative tolerance $10^{-10}$ the relative error in PSA stays below $2\times10^{-6}$ through progression.
+
+\paragraph{Observation model and unknowns.} PSA is observed at visits $t_k = k\Delta$, $k = 0,1,\dots$, with $\Delta = 28$ days unless stated and $t_0$ the day of the first dose. Observations are $y_k = \rho P(t_k)\,e^{\varepsilon_k}$ with independent $\varepsilon_k \sim \mathcal N(0,\sigma^2)$ and $\sigma = 0.1$ unless stated, so that PSA has a coefficient of variation of about 10\%. Within-subject biological variation of PSA alone is about 20\% \cite{soletormos2005}; we report results for $\sigma$ from 0.05 to 0.2, and for an additional additive error with standard deviation 0.5\% of baseline PSA, which represents the lower range of an assay. The factor $\rho$ converts model PSA to assay units and removes the dependence on the absolute scale of the model. The unknown parameters are the six competition coefficients, the three initial densities and $\rho$,
+\[
+\theta = \bigl(\log a_{12}, \log a_{13}, \log a_{21}, \log a_{23}, \log a_{31}, \log a_{32}, \log x_1(0), \log x_2(0), \log x_3(0), \log\rho\bigr).
+\]
+Growth rates, carrying capacities, $\phi$ and $\sigma$ are taken as known, as they are common to all patients in the model. Leaving them known favours identifiability.
+
+The treatment given between visits is a function of earlier PSA values only. Conditional on the recorded on/off schedule, the likelihood of a PSA series is therefore that of the model driven by that schedule, and no model of the decision rule is needed for inference.
+
+\paragraph{Fisher information.} All parameters are handled in logarithms, so the sensitivities
+\[
+J_{kj} = \frac{\partial \log P(t_k)}{\partial\theta_j}
+\]
+are dimensionless and the Fisher information $F = J^{\top}J/\sigma^2$ refers to relative changes in parameters and does not depend on their units. Sensitivities are computed by central differences with step $10^{-3}$ in $\theta$. We report two quantities: $F_{jj}^{-1/2}$, the standard deviation attainable for parameter $j$ if every other parameter were known; and $[F^{-1}]_{jj}^{1/2}$, the Cram\'er--Rao bound when a set of parameters is unknown together. Values above 1 mean that the parameter is not determined to within a factor of $e$.
+
+\paragraph{Detectability of the resistant population.} To state when PSA can first show that \Tm{} cells are present, we compare the patient's expected PSA with that of a comparison patient who has the same parameters and schedule but a \Tm{} population held at the density floor. With $d_k$ the difference in log PSA at visit $k$, the patient is counted as distinguishable at the first visit $n$ for which $\sum_{k\le n} d_k^2/\sigma^2 \ge 3.84$, the 95\% point of $\chi^2_1$. This is a best case: it assumes every other parameter is known.
+
+\paragraph{Profile likelihood.} For a parameter $\theta_j$ and a data cut-off, the profile deviance is the minimum over the other nine parameters of $\sum_k (\log y_k - \log\rho P(t_k;\theta))^2/\sigma^2$ with $\theta_j$ fixed \cite{raue2009}, computed on error-free data so that it is zero at the true value. Values of $\theta_j$ with deviance below 3.84 form the expected 95\% confidence interval. Minimisation uses a trust-region least-squares method from six starting points, within the bounds of the priors below.
+
+\paragraph{Bayesian inference and forecasts.} Priors are independent: $a_{ij}\sim\mathrm{Uniform}(0,1)$, the range assumed in \cite{zhang2017}; $x_1(0)\sim\mathrm{Uniform}(0, 1.5\times10^4)$ and $x_2(0)\sim\mathrm{Uniform}(0,10^4)$, their largest carrying capacities; $x_3(0)$ log-uniform on $[10^{-9},10^3]$, from the density floor of the published code to about 10\% of the tumour; and $\rho$ log-uniform on $[10^{-4},10^4]$. For numerical reasons the uniform priors are truncated below at $10^{-3}$ for coefficients and at 1 for densities. Posteriors are sampled with the affine-invariant ensemble sampler \texttt{emcee} \cite{foremanmackey2013}, using differential-evolution and stretch moves, \fcWalkers{} walkers and \fcSteps{} steps of which the first \fcBurn{} are discarded. For every posterior two ensembles are run from different initial distributions, one centred on the true values of the well-determined parameters and one consisting of the highest-density draws out of 60,000 from the prior. A forecast is obtained by running each posterior draw forward from the last visit under the same protocol, with decisions taken on simulated noisy PSA, for up to ten years.
+
+\paragraph{Virtual patients.} Unless stated, the patient has the parameters and initial state of representative patient \#1. Sensitivities, detectability and profiles use the expected (error-free) course, in which decisions follow the model PSA. For forecasts one PSA series is simulated with error, and decisions are taken on the observed values, as they would be in the clinic.
+
+\paragraph{Software.} The analysis is written in Python with NumPy, SciPy, Numba and emcee. Code that reproduces every number, table and figure is available at \codeurl.
+
+\section{Results}
+
+\subsection{PSA is insensitive to the resistant population until just before progression}
+\label{sec:sens}
+
+Figure~\ref{fig:info}A shows, for each visit of the adaptive course, the largest sensitivity of log PSA to the parameters of the sensitive populations ($a_{12}$, $a_{21}$, $x_1(0)$, $x_2(0)$) and to those that involve the resistant population ($a_{13}$, $a_{23}$, $a_{31}$, $a_{32}$, $x_3(0)$). For the first group sensitivities are of order 0.1 to 1 from the first visit. For the second they are below \sensResCycleOne{} throughout the first cycle and below \sensResCycleTwo, less than a third of the PSA error, throughout the second. They exceed the error only at the visits of the third cycle, which is the cycle in which the patient progresses. Under continuous therapy the picture is the same with a simpler shape (Figure~\ref{fig:info}B): sensitivity to the resistant-side parameters rises exponentially at the growth rate of \Tm{} cells and crosses the PSA error a few months before progression.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_information.pdf}
+\caption{Information in four-weekly PSA about the parameters of representative patient \#1 under adaptive (A) and continuous (B) abiraterone. Top: largest absolute sensitivity of log PSA to the logarithm of any parameter of the sensitive populations (blue) or of any parameter involving the resistant population (orange), by visit. Bottom: best-case standard deviation $F_{jj}^{-1/2}$ of selected log-parameters from all visits up to the one shown, assuming every other parameter known and 10\% PSA error. Shading marks abiraterone; the dotted line is the first visit at which the resistant population is detectable (Section~\ref{sec:methods}) and the solid line is progression.}
+\label{fig:info}
+\end{figure}
+
+The lower panels of Figure~\ref{fig:info} translate sensitivities into attainable precision under the most favourable assumption that all other parameters are known. Table~\ref{tab:crb} gives the corresponding bounds when parameters are unknown together. After one adaptive cycle with all ten parameters unknown, no parameter has a bound below 1. After two complete cycles the two coefficients that govern the sensitive populations are determined to \crbAonetwoCoefTwo{} and \crbAtwooneCoefTwo{} (standard deviation of the logarithm) if the initial state and PSA scale are known, and to \crbAonetwoAllTwo{} and \crbAtwooneAllTwo{} if they are not. For the resistant-side parameters the bounds are then \crbResMinTwo{} or larger: the data are compatible with any value. Even at the first visit after progression, when the resistant population has been seen directly, the bounds for $a_{31}$, $a_{32}$ and $x_3(0)$ are \crbAthreeoneAllEnd, \crbAthreetwoAllEnd{} and \crbXthreeAllEnd: a single emergence fixes one combination of these parameters, the time at which \Tm{} cells become visible, and leaves the individual values free.
+
+\begin{table}[t]
+\centering
+\caption{Cram\'er--Rao bounds on the standard deviation of log-parameters from four-weekly PSA with 10\% error, for representative patient \#1 under adaptive abiraterone. ``Coefficients'': the six competition coefficients unknown, initial state and PSA scale known. ``All'': all ten parameters unknown. Empty cells: parameter taken as known. Values above 1 are not informative.}
+\label{tab:crb}
+\small
+\input{table_crb}
+\end{table}
+
+\subsection{PSA warns of progression about two months in advance}
+\label{sec:lead}
+
+The visit at which the resistant population first becomes distinguishable from none, in the best case in which everything else is known, is day \detectAdaptiveDay{} of the adaptive course and day \detectContinuousDay{} of the continuous course, that is \leadAdaptiveBase{} and \leadContinuousBase{} days before progression. Table~\ref{tab:lead} shows how this lead time varies. It stays between \leadMinDays{} and \leadMaxDays{} days when the PSA error is halved or doubled, when an additive assay error is included, when PSA is read weekly instead of four-weekly, when the initial \Tm{} density is raised by up to eight orders of magnitude, and across the twelve published competition matrices in which \Tm{} cells are absent before treatment.
+
+\begin{table}[t]
+\centering
+\caption{Lead time: days between the first visit at which PSA can distinguish the patient from one without resistant cells, with all other parameters known, and progression. Representative patient \#1 unless stated. For the twelve matrices the range over matrices is given.}
+\label{tab:lead}
+\small
+\input{table_lead}
+\end{table}
+
+The stability of the lead time has a simple origin. On treatment the sensitive populations settle at a residual burden $B_{\mathrm{on}}$ of about $K_2^{\mathrm{on}} = 100$, or \nadirPercent\% of baseline in patient \#1, and PSA is proportional to $B_{\mathrm{on}} + x_3$. A single on-treatment visit distinguishes the patient from one without \Tm{} cells when $\log(1 + x_3/B_{\mathrm{on}}) \ge 1.96\,\sigma$, that is when $x_3 \ge x_d = (e^{1.96\sigma}-1)\,B_{\mathrm{on}}$, about a fifth of the residual burden for $\sigma = 0.1$. Progression requires $x_3 = 0.5\,N_0$. On treatment \Tm{} cells grow logistically at rate $r_3$, with competition from the collapsed sensitive populations negligible, so the time between the two is
+\begin{equation}
+L \approx \frac{1}{r_3}\,\ln\!\left[\frac{0.5\,N_0}{K_3 - 0.5\,N_0}\cdot\frac{K_3 - x_d}{x_d}\right],
+\label{eq:lead}
+\end{equation}
+which is \leadFormula{} days for patient \#1. It depends on the depth of response $N_0/B_{\mathrm{on}}$ and on the PSA error only through a logarithm, and it does not depend on the initial \Tm{} density or on the competition coefficients at all. The numerical values in Table~\ref{tab:lead} scatter around this value: detection can occur only at a visit, evidence accumulates over several visits, and under adaptive therapy \Tm{} cells emerge partly during a treatment holiday, when they are masked by regrowing sensitive cells.
+
+\subsection{Profile likelihoods}
+\label{sec:profiles}
+
+Fisher information describes the likelihood near the true parameters. Profile likelihoods, which do not rely on that approximation, are shown in Figure~\ref{fig:profiles} for all ten parameters unknown. After one complete cycle none of the four coefficients shown is constrained: the profile deviance stays below \profCycleOneMaxDev{} across the whole prior range, because changes in a coefficient can be compensated by the unknown initial composition. After two cycles the 95\% intervals are \profAonetwoTwo{} for $a_{12}$ (true value 0.7) and \profAtwooneTwo{} for $a_{21}$ (true value 0.4), and they narrow only slightly afterwards. The coefficients of the sensitive populations are thus known to within a factor of about two at best, and the upper end of the interval for $a_{12}$ is the edge of the prior. The profile of $a_{31}$ is flat at every cut-off, including after progression. For $a_{32}$, which measures the suppression of \Tm{} by \TP{} cells, small values are excluded once two cycles have passed without progression (interval \profAthreetwoTwo), and the interval is \profAthreetwoEnd{} after progression. This lower limit exists only because the initial \Tm{} density cannot be below the floor of $10^{-9}$: a smaller $a_{32}$ lets \Tm{} cells grow faster, and the same time of emergence then requires a smaller initial density.
+
+The profile of the initial \Tm{} density is one-sided. PSA excludes densities above a bound that falls as the record lengthens, from \profXthreeUpperOne{} after one cycle to \profXthreeUpperTwo{} after two and \profXthreeUpperEnd{} after progression, and it places no lower bound at any time: even when the resistant population has been observed to emerge, initial densities from the floor of $10^{-9}$ up to the bound fit equally well, with the difference absorbed by $a_{32}$. A PSA record without progression therefore says only that the resistant population has not yet had time to emerge, which is a statement about the past.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_profiles.pdf}
+\caption{Profile deviance for five parameters from error-free four-weekly PSA of representative patient \#1 under adaptive abiraterone, for data up to the end of the first cycle (day 308), the end of the second cycle (day 616), two visits before progression (day \profDayPre) and the first visit after progression (day \profDayEnd). The other nine parameters are re-optimised at each point. Vertical lines mark true values; values with deviance below the dashed line (3.84) lie in the expected 95\% confidence interval for 10\% PSA error.}
+\label{fig:profiles}
+\end{figure}
+
+\subsection{Forecasts of progression}
+\label{sec:forecast}
+
+Figure~\ref{fig:forecast} shows what this means for prediction. A virtual patient with the parameters of patient \#1 was followed under each regimen with 10\% PSA error. Under adaptive therapy, with decisions taken on the observed PSA, this patient restarted abiraterone on days \fcRestartDays{} and progressed on day \fcTruthAdaptive; noise makes observed PSA reach baseline earlier than model PSA, so the cycles are shorter than in Figure~\ref{fig:behaviour}C. Under continuous therapy the patient progressed on day \fcTruthContinuous. At several visits we sampled the posterior of all ten parameters given the PSA record up to that visit and ran every draw forward under the same protocol (Table~\ref{tab:forecast}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_forecast.pdf}
+\caption{Forecasts of progression for a virtual patient with the parameters of representative patient \#1, under adaptive (A) and continuous (B) abiraterone. Top: model PSA and the simulated observations (10\% error), both relative to their own value at day 0; decisions follow the observed values. Shading marks abiraterone and the vertical line progression. Bottom: posterior predictive distribution of the day of progression given PSA up to the day on the horizontal axis (short dashed line); day 0 uses the baseline value only, and an arrow means that the 95\% interval extends beyond ten years.}
+\label{fig:forecast}
+\end{figure}
+
+With the baseline PSA alone the forecast is the prior predictive distribution, with median \fcAdaptiveZeroMed{} days and a 95\% interval from \fcAdaptiveZeroLo{} days to \fcAdaptiveZeroHi. After one complete cycle (day \fcCutOne) the 95\% interval is \fcAdaptiveOneLo{} to \fcAdaptiveOneHi{} days, with median \fcAdaptiveOneMed; after two (day \fcCutTwo) it is \fcAdaptiveTwoLo{} to \fcAdaptiveTwoHi{} days. At the last three visits before progression the 95\% intervals are at most \fcLateWidthMax{} days wide. The true time of progression lies inside the 95\% interval at \fcCoverage{} cut-offs, and the two independently initialised ensembles agree at every cut-off (largest split-$\hat R$ over parameters and cut-offs \fcRhatMax).
+
+The forecasts made before the resistant population is detectable are therefore informative, but their width has a specific source. Under continuous therapy at day \fcContinuousDecompDay, the logarithm of the initial \Tm{} density accounts for a fraction \fcContinuousDecompRsq{} of the posterior variance of the predicted time to progression: each tenfold increase in the initial density brings progression forward by \fcContinuousDecompSlope{} days, and for a given initial density the time is predicted to within $\pm$\fcContinuousDecompResid{} days. Under adaptive therapy at day \fcAdaptiveDecompDay{} the initial density accounts for a fraction \fcAdaptiveDecompRsq; most of the remainder comes from $a_{32}$, the suppression of \Tm{} by \TP{} cells, which determines how much \Tm{} cells grow during treatment holidays. The data constrain the initial density from above only: at day \fcContinuousDecompDay{} densities above about \fcContinuousDecompXthreeUpper{} are excluded, because they would already have produced visible resistance. Below that bound the posterior of the initial density is its prior, uniform in the logarithm down to the floor of $10^{-9}$ that the published code imposes on every population. The lower end of the predictive interval is thus set by the data, and the upper end by the smallest resistant population the model admits. Where between these limits the forecast is centred depends on the prior. The virtual patient's resistant population starts at the floor, so the true time of progression lies near the upper end of the interval: \fcTruthAdaptive{} days, against a median forecast of \fcAdaptiveOneMed{} at day \fcCutOne.
+
+\begin{table}[t]
+\centering
+\caption{Posterior predictive time to progression (days from the first dose) for the virtual patients of Figure~\ref{fig:forecast}, by the day of the last PSA value used. $P_{56}$ and $P_{365}$: posterior probability of progression within 56 and 365 days of that visit. ``$>$10 y'': no progression within ten years of the visit.}
+\label{tab:forecast}
+\small
+\input{table_forecast}
+\end{table}
+
+\section{Discussion}
+
+In the three-population model that motivated adaptive abiraterone therapy, PSA measured every four weeks determines the two competition coefficients of the drug-sensitive populations to within a factor of about two after two treatment cycles, and carries almost no information about the resistant population until that population is a noticeable fraction of the small tumour that remains on treatment. Because resistant cells grow exponentially from a density that may be many orders of magnitude below that level, the visible phase is short: about two months for the reference patient, and \leadMinDays--\leadMaxDays{} days across the variations we examined. Until then the likelihood is flat in the initial resistant density below an upper bound, and the two coefficients through which sensitive cells suppress resistant ones are at best weakly constrained. These are the quantities that set the time to progression and the size of the advantage of adaptive over continuous therapy (Table~\ref{tab:visits}).
+
+Three consequences follow for the use of this model with patients. First, a record of stable cycles does not support a forecast of further stable cycles. The model's own ``representative patient \#1'' shows several identical cycles, in the published simulation and in ours, while the resistant population grows by a constant factor underneath them; the published conclusion of indefinite control was an artefact of where the simulation stopped. Second, before resistance is detectable, a forecast of time to progression has one end fixed by the data, which exclude large initial resistant populations, and the other by the smallest population the model admits; where between them the forecast lies is a statement of the prior. Biomarkers computed from first-cycle PSA have been associated with time to progression in patients \cite{gallagher2026}. In the three-population model such an association could arise only through features of the sensitive populations, such as the depth of response and the speed of regrowth, which first-cycle PSA measures directly, and through whatever correlation those features have with resistance across patients. It could not arise from information about an individual's resistant population. Third, an assignment of a patient to one of the 22 competition matrices cannot be checked against PSA: four of the six coefficients involve the resistant population, and the 95\% intervals for the other two after two cycles cover all of the values, 0.4 to 0.9, that the matrices contain. Schedules optimised for a given matrix \cite{cunningham2018,cunningham2020} inherit this limitation.
+
+The model also points to what would help. Equation~\eqref{eq:lead} says that the warning time grows with the logarithm of the ratio between the tumour burden at progression and the smallest resistant population that can be seen. PSA sees resistant cells only against the residual sensitive burden, and only while the patient is on treatment. A measurement specific to resistant cells with a detection limit $q$ times lower would lengthen the warning by $\ln q / r_3$, about \perDecadeContinuous{} days for each factor of ten in this model, and two such measurements would also give the growth rate of the resistant population under the patient's own schedule, which is the other quantity a forecast needs. Whether circulating tumour DNA or androgen-receptor splice variants can serve this purpose is an empirical question outside the model.
+
+Our results agree with the analysis of a two-population model by Browning et al.\ \cite{browning2026}, who prove that under adaptive therapy the information about the resistant growth rate is of the order of the squared resistant fraction and note that this limits prediction of outcomes. The three-population model behaves in the same way, and for the trial protocol the statement can be made quantitative: the resistant population is \resFracBeforeDetect\% of the baseline tumour burden at the last visit before it becomes detectable, treatment holidays inform only the regrowth of sensitive cells, and the resistant population is seen best on treatment, against the small residual burden.
+
+Several limitations should be kept in view. The analysis takes the model as exactly true, with growth rates, carrying capacities and the PSA error known; relaxing any of these can only reduce what PSA identifies. The model itself is a coarse description. Its response to abiraterone is complete within days, whereas the two patient PSA series released with the published code reach their first nadirs at 21\% of baseline after 42 days and at 0.8\% after about 350 days \cite{zhangcode}; a model with slower and shallower responses would have a different, and probably shorter, warning time, since \eqref{eq:lead} shortens as the residual burden rises. The conversion of simulation steps to days is our reading of the published description. If a step were one day instead, every time in this paper, including the warning time, would be ten times longer, but continuous abiraterone would then control patient \#1 for twelve years, which is far from clinical experience. We examined the competition matrices in which resistant cells are absent before treatment; in the others resistant cells are present from the start, PSA does not fall by half, and the patient would not have entered the trial. The upper end of the forecast intervals is set by the density floor of the published code, which keeps every population at or above $10^{-9}$; in a model in which resistant cells can be absent, that end would be open. The forecasts use one simulated patient per regimen; the Fisher-information and profile results, which do not depend on a noise realisation, show that the pattern is general. Finally, nothing here bears on whether adaptive therapy benefits patients, which is a question for randomised trials \cite{mistry2021}.
+
+\section*{Data and code availability}
+
+No patient data were used other than the summary values quoted from the files released with \cite{zhang2017}. Code and result files for all analyses are available at \codeurl.
+
+\section*{Acknowledgements}
+
+The author thanks the authors of \cite{zhang2017} for releasing their simulation code, which made this reproduction possible. Analysis code and manuscript text were prepared with the assistance of a large language model (Claude, Anthropic). The author reviewed the code, the results and the text and is responsible for all content.
+
+\begin{thebibliography}{99}
+
+\bibitem{gatenby2009} Gatenby RA, Silva AS, Gillies RJ, Frieden BR. Adaptive therapy. \emph{Cancer Research} 2009;69(11):4894--4903. doi:10.1158/0008-5472.CAN-08-3658.
+
+\bibitem{zhang2017} Zhang J, Cunningham JJ, Brown JS, Gatenby RA. Integrating evolutionary dynamics into treatment of metastatic castrate-resistant prostate cancer. \emph{Nature Communications} 2017;8:1816. doi:10.1038/s41467-017-01968-5.
+
+\bibitem{mistry2021} Mistry HB. On the reporting and analysis of a cancer evolutionary adaptive dosing trial. \emph{Nature Communications} 2021;12:316. doi:10.1038/s41467-020-20174-4.
+
+\bibitem{zhang2021reply} Zhang J, Cunningham JJ, Brown JS, Gatenby RA. Response to Mistry. \emph{Nature Communications} 2021;12:329. doi:10.1038/s41467-020-20175-3.
+
+\bibitem{zhang2022} Zhang J, Cunningham J, Brown J, Gatenby R. Evolution-based mathematical models significantly prolong response to abiraterone in metastatic castrate-resistant prostate cancer and identify strategies to further improve outcomes. \emph{eLife} 2022;11:e76284. doi:10.7554/eLife.76284.
+
+\bibitem{cunningham2018} Cunningham JJ, Brown JS, Gatenby RA, Sta\v{n}kov\'a K. Optimal control to develop therapeutic strategies for metastatic castrate resistant prostate cancer. \emph{Journal of Theoretical Biology} 2018;459:67--78. doi:10.1016/j.jtbi.2018.09.022.
+
+\bibitem{cunningham2020} Cunningham J, Thuijsman F, Peeters R, Viossat Y, Brown J, Gatenby R, Sta\v{n}kov\'a K. Optimal control to reach eco-evolutionary stability in metastatic castrate-resistant prostate cancer. \emph{PLoS ONE} 2020;15(12):e0243386. doi:10.1371/journal.pone.0243386.
+
+\bibitem{west2019} West JB, Dinh MN, Brown JS, Zhang J, Anderson AR, Gatenby RA. Multidrug cancer therapy in metastatic castrate-resistant prostate cancer: an evolution-based strategy. \emph{Clinical Cancer Research} 2019;25(14):4413--4421. doi:10.1158/1078-0432.CCR-19-0006.
+
+\bibitem{wu2019} Wu Z, Phan T, Baez J, Kuang Y, Kostelich EJ. Predictability and identifiability assessment of models for prostate cancer under androgen suppression therapy. \emph{Mathematical Biosciences and Engineering} 2019;16(5):3512--3536. doi:10.3934/mbe.2019176.
+
+\bibitem{strobl2021} Strobl MAR, West J, Viossat Y, Damaghi M, Robertson-Tessi M, Brown JS, Gatenby RA, Maini PK, Anderson ARA. Turnover modulates the need for a cost of resistance in adaptive therapy. \emph{Cancer Research} 2021;81(4):1135--1147. doi:10.1158/0008-5472.CAN-20-0806.
+
+\bibitem{browning2026} Browning AP, Crossley RM, Murphy RJ, Byrne H, Hamis S. Adaptive therapy under parametric, structural, and measurement uncertainty. arXiv:2608.18387, 2026.
+
+\bibitem{bradynicholls2021} Brady-Nicholls R, Zhang J, Zhang T, Wang AZ, Butler R, Gatenby RA, Enderling H. Predicting patient-specific response to adaptive therapy in metastatic castration-resistant prostate cancer using prostate-specific antigen dynamics. \emph{Neoplasia} 2021;23(9):851--858. doi:10.1016/j.neo.2021.06.013.
+
+\bibitem{gallagher2026} Gallagher K, Strobl MA, Gatenby RA, Zhang J, Maini PK, Anderson AR. Mathematical biomarkers of adaptive therapy outcomes in prostate cancer. \emph{JAMA Oncology} 2026;12(10):1079--1087. doi:10.1001/jamaoncol.2026.2781.
+
+\bibitem{zhangcode} Cunningham JJ. Integrating-evolutionary-dynamics-into-treatment-of-mCRPC: software for simulations in \cite{zhang2017}. \url{https://github.com/cunninghamjj/Integrating-evolutionary-dynamics-into-treatment-of-mCRPC} (accessed 3 December 2026).
+
+\bibitem{ryan2013} Ryan CJ, Smith MR, de Bono JS, et al. Abiraterone in metastatic prostate cancer without previous chemotherapy. \emph{New England Journal of Medicine} 2013;368(2):138--148. doi:10.1056/NEJMoa1209096.
+
+\bibitem{soletormos2005} S\"ol\'etormos G, Semjonow A, Sibley PEC, et al. Biological variation of total prostate-specific antigen: a survey of published estimates and consequences for clinical practice. \emph{Clinical Chemistry} 2005;51(8):1342--1351. doi:10.1373/clinchem.2004.046086.
+
+\bibitem{raue2009} Raue A, Kreutz C, Maiwald T, Bachmann J, Schilling M, Klingm\"uller U, Timmer J. Structural and practical identifiability analysis of partially observed dynamical models by exploiting the profile likelihood. \emph{Bioinformatics} 2009;25(15):1923--1929. doi:10.1093/bioinformatics/btp358.
+
+\bibitem{foremanmackey2013} Foreman-Mackey D, Hogg DW, Lang D, Goodman J. emcee: the MCMC hammer. \emph{Publications of the Astronomical Society of the Pacific} 2013;125(925):306--312. doi:10.1086/670067.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,17 @@
+[project]
+name = "psa-adaptive-therapy-identifiability"
+version = "1.0.0"
+description = "What serial PSA can and cannot reveal about resistance in the three-population model of adaptive abiraterone therapy"
+authors = [{name = "Aleksei Prikhodko"}]
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+dependencies = ["numpy>=1.26", "scipy>=1.13", "matplotlib>=3.8", "numba>=0.60", "emcee>=3.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["slow: tests that take several seconds"]

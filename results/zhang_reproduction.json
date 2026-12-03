@@ -1,0 +1,266 @@
+{
+ "table1": {
+  "patient1/SOC": {
+   "port": [
+    3922,
+    4592,
+    100.0
+   ],
+   "published": [
+    3950,
+    4621,
+    100.0
+   ],
+   "first_treatment_step": 761
+  },
+  "patient1/Metronomic": {
+   "port": [
+    4478,
+    4935,
+    26.07
+   ],
+   "published": [
+    4556,
+    4950,
+    24.1
+   ],
+   "first_treatment_step": 761
+  },
+  "patient1/Adaptive": {
+   "port": [
+    8475,
+    null,
+    1.18
+   ],
+   "published": [
+    8557,
+    null,
+    1.0
+   ],
+   "first_treatment_step": 761
+  },
+  "patient2/SOC": {
+   "port": [
+    381,
+    802,
+    100.0
+   ],
+   "published": [
+    323,
+    784,
+    100.0
+   ],
+   "first_treatment_step": 724
+  },
+  "patient2/Metronomic": {
+   "port": [
+    381,
+    802,
+    25.97
+   ],
+   "published": [
+    323,
+    784,
+    24.1
+   ],
+   "first_treatment_step": 724
+  },
+  "patient2/Adaptive": {
+   "port": [
+    381,
+    null,
+    0.34
+   ],
+   "published": [
+    323,
+    null,
+    1.0
+   ],
+   "first_treatment_step": 724
+  }
+ },
+ "extended_window_patient1_adaptive": {
+  "time_to_5pct": 8475,
+  "time_to_90pct": 10376,
+  "first_treatment_step": 761,
+  "treatment_start_steps": [
+   762,
+   2032,
+   3254,
+   4478,
+   5702,
+   6926,
+   8146,
+   9270,
+   10367
+  ],
+  "tminus_density_at_treatment_starts": [
+   5.505657048048676e-09,
+   3.054023970964692e-07,
+   1.3287125824589398e-05,
+   0.000584526553873084,
+   0.02571882719514692,
+   1.1313326886152195,
+   49.111597927621325,
+   1442.881558278075,
+   6939.94746994675
+  ],
+  "tminus_growth_factor_per_cycle": [
+   43.50694673949241,
+   43.99194841606365,
+   43.999416322036154,
+   43.988502276211854,
+   43.410394150048994,
+   29.379650004557686,
+   4.809783194005775
+  ]
+ },
+ "extended_window_variants_patient1_adaptive": [
+  {
+   "initial_fraction": 0.4,
+   "withdraw_fraction": 0.4,
+   "time_to_5pct": 8475,
+   "time_to_90pct": 10376
+  },
+  {
+   "initial_fraction": 0.4,
+   "withdraw_fraction": 0.5,
+   "time_to_5pct": 9396,
+   "time_to_90pct": 11332
+  },
+  {
+   "initial_fraction": 0.25,
+   "withdraw_fraction": 0.4,
+   "time_to_5pct": 8477,
+   "time_to_90pct": 10777
+  },
+  {
+   "initial_fraction": 0.25,
+   "withdraw_fraction": 0.5,
+   "time_to_5pct": 9545,
+   "time_to_90pct": 11822
+  }
+ ],
+ "extended_window_patient2_adaptive": {
+  "time_to_5pct": 381,
+  "time_to_90pct": null
+ },
+ "patient1_start_state": [
+  3499.17688300296,
+  7421.841743494235,
+  5.515455973932144e-09
+ ],
+ "monitoring_interval_scan": {
+  "0.1 d": {
+   "ttp_continuous_d": 432.0,
+   "ttp_adaptive_d": 998.7,
+   "ratio": 2.3118055555555554,
+   "cycle_lengths_d": [
+    105.5,
+    105.6,
+    105.7,
+    105.7,
+    105.7,
+    105.7,
+    105.6,
+    105.0,
+    97.3,
+    89.0
+   ],
+   "on_fraction_until_progression": 0.01021327726043857,
+   "treatment_restarts_before_progression": 9
+  },
+  "7 d": {
+   "ttp_continuous_d": 432.0,
+   "ttp_adaptive_d": 696.8,
+   "ratio": 1.612962962962963,
+   "cycle_lengths_d": [
+    210.0,
+    203.0,
+    203.0,
+    154.0
+   ],
+   "on_fraction_until_progression": 0.04,
+   "treatment_restarts_before_progression": 3
+  },
+  "14 d": {
+   "ttp_continuous_d": 432.0,
+   "ttp_adaptive_d": 699.0,
+   "ratio": 1.6180555555555556,
+   "cycle_lengths_d": [
+    252.0,
+    238.0,
+    196.0
+   ],
+   "on_fraction_until_progression": 0.08,
+   "treatment_restarts_before_progression": 3
+  },
+  "28 d": {
+   "ttp_continuous_d": 432.0,
+   "ttp_adaptive_d": 706.2,
+   "ratio": 1.6347222222222222,
+   "cycle_lengths_d": [
+    308.0,
+    308.0,
+    252.0
+   ],
+   "on_fraction_until_progression": 0.11538461538461539,
+   "treatment_restarts_before_progression": 2
+  },
+  "56 d": {
+   "ttp_continuous_d": 432.0,
+   "ttp_adaptive_d": 757.9,
+   "ratio": 1.754398148148148,
+   "cycle_lengths_d": [
+    392.0,
+    336.0
+   ],
+   "on_fraction_until_progression": 0.21428571428571427,
+   "treatment_restarts_before_progression": 2
+  }
+ },
+ "initial_resistant_density_scan_28d": {
+  "5.52e-09": {
+   "fraction": 5.050312761620465e-13,
+   "ttp_continuous_d": 432.0,
+   "ttp_adaptive_d": 706.2,
+   "ratio": 1.6347222222222222,
+   "treatment_restarts_before_progression": 2
+  },
+  "1e-06": {
+   "fraction": 9.156655016430213e-11,
+   "ttp_continuous_d": 353.2,
+   "ttp_adaptive_d": 582.1,
+   "ratio": 1.648074745186863,
+   "treatment_restarts_before_progression": 2
+  },
+  "0.001": {
+   "fraction": 9.156654178825424e-08,
+   "ttp_continuous_d": 248.4,
+   "ttp_adaptive_d": 384.4,
+   "ratio": 1.5475040257648953,
+   "treatment_restarts_before_progression": 1
+  },
+  "1": {
+   "fraction": 9.155816650723937e-05,
+   "ttp_continuous_d": 143.7,
+   "ttp_adaptive_d": 178.7,
+   "ratio": 1.243562978427279,
+   "treatment_restarts_before_progression": 0
+  },
+  "10": {
+   "fraction": 0.0009148278254470841,
+   "ttp_continuous_d": 108.7,
+   "ttp_adaptive_d": 113.5,
+   "ratio": 1.0441582336706532,
+   "treatment_restarts_before_progression": 0
+  },
+  "100": {
+   "fraction": 0.009073571453692657,
+   "ttp_continuous_d": 73.9,
+   "ttp_adaptive_d": 74.5,
+   "ratio": 1.0081190798376185,
+   "treatment_restarts_before_progression": 0
+  }
+ }
+}
